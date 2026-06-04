@@ -1,0 +1,9 @@
+services:
+  monitor:
+    build: .
+    container_name: tasa_binance_monitor
+    restart: unless-stopped
+    volumes:
+      - ./data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
