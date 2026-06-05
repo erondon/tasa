@@ -14,6 +14,7 @@ INTERVAL_HOURS = 3
 
 TELEGRAM_TOKEN = "8886334352:AAGmPML4nM8HMaCwvd3MRjsrCajSJ1JXo-I"
 TELEGRAM_CHAT_ID = "-5159722388"
+TELEGRAM_PERSONAL_CHAT_ID = "1046589687"
 TELEGRAM_URL = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
 
 
@@ -31,9 +32,9 @@ def get_binance_ask() -> float:
 CSV_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 
-def send_telegram(message: str):
+def send_telegram(message: str, chat_id: str = TELEGRAM_CHAT_ID):
     try:
-        requests.post(TELEGRAM_URL, json={"chat_id": TELEGRAM_CHAT_ID, "text": message}, timeout=10)
+        requests.post(TELEGRAM_URL, json={"chat_id": chat_id, "text": message}, timeout=10)
     except Exception as e:
         print(f"Error al enviar mensaje Telegram: {e}")
 
@@ -58,16 +59,29 @@ def append_csv(timestamp: datetime, ask: float):
 
 def main():
     saved_max = load_max_from_csv()
-    if saved_max is not None:
-        threshold = saved_max
-        print(f"Máximo cargado del CSV: {threshold} Bs/USD")
+
+    print("Obteniendo tasa actual de Binance...")
+    now = datetime.now(VEN_TZ)
+    ask = get_binance_ask()
+
+    if saved_max is None:
+        threshold = ask
+        append_csv(now, ask)
+        print(f"[{now:%Y-%m-%d %H:%M:%S}] Tasa inicial (ask): {ask} Bs/USD — guardada en CSV")
+    elif ask > saved_max:
+        threshold = ask
+        append_csv(now, ask)
+        msg = f"🔺 NUEVO MÁXIMO BINANCE\n{now:%Y-%m-%d %H:%M:%S} (VEN)\nTasa: {ask} Bs/USD\nAnterior: {saved_max} Bs/USD"
+        send_telegram(msg)
+        print(f"[{now:%Y-%m-%d %H:%M:%S}] NUEVO MAXIMO al iniciar: {ask} Bs/USD (anterior: {saved_max}) — guardado en CSV")
     else:
-        print("Sin historial previo. Obteniendo tasa inicial de Binance...")
-        threshold = get_binance_ask()
-        now = datetime.now(VEN_TZ)
-        append_csv(now, threshold)
-        print(f"[{now:%Y-%m-%d %H:%M:%S}] Tasa inicial (ask): {threshold} Bs/USD — guardada en CSV")
-    print(f"Monitoreando cada {INTERVAL_HOURS}h — solo se guarda si supera {threshold}\n")
+        threshold = saved_max
+        append_csv(now, ask)
+        msg = f"📊 Tasa Binance\n{now:%Y-%m-%d %H:%M:%S} (VEN)\nTasa: {ask} Bs/USD\nMáximo histórico: {threshold} Bs/USD"
+        send_telegram(msg, TELEGRAM_PERSONAL_CHAT_ID)
+        print(f"[{now:%Y-%m-%d %H:%M:%S}] Tasa al iniciar: {ask} Bs/USD (umbral: {threshold})")
+
+    print(f"Monitoreando cada {INTERVAL_HOURS}h. Umbral actual: {threshold}\n")
 
     while True:
         time.sleep(INTERVAL_HOURS * 3600)
@@ -86,6 +100,9 @@ def main():
             print(f"[{now:%Y-%m-%d %H:%M:%S}] NUEVO MAXIMO: {ask} Bs/USD (anterior: {threshold}) — guardado en CSV")
             threshold = ask
         else:
+            append_csv(now, ask)
+            msg = f"📊 Tasa Binance\n{now:%Y-%m-%d %H:%M:%S} (VEN)\nTasa: {ask} Bs/USD\nMáximo histórico: {threshold} Bs/USD"
+            send_telegram(msg, TELEGRAM_PERSONAL_CHAT_ID)
             print(f"[{now:%Y-%m-%d %H:%M:%S}] Sin cambio relevante: {ask} Bs/USD (umbral: {threshold})")
 
 
