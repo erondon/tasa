@@ -2,7 +2,8 @@ FROM python:3.13-slim
 
 WORKDIR /app
 
-RUN pip install requests python-dotenv
+COPY requirements.txt .
+RUN pip install -r requirements.txt
 
 COPY monitor_binance.py .
 
