@@ -1,20 +1,24 @@
+import os
 import requests
 import csv
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv()
 
 VEN_TZ = ZoneInfo("America/Caracas")
 
-API_URL = "https://api.cotizave.com/v1/fx/rates"
-API_KEY = "ctz_live_Agpdcudu5TmCNEIelnhK5mDQkXSGxPiwxJf0pv"
+API_URL = os.environ["API_URL"]
+API_KEY = os.environ["API_KEY"]
 CSV_FILE = Path(__file__).parent / "data" / "binance_highs.csv"
-INTERVAL_HOURS = 3
+INTERVAL_HOURS = int(os.getenv("INTERVAL_HOURS", "3"))
 
-TELEGRAM_TOKEN = "8886334352:AAGmPML4nM8HMaCwvd3MRjsrCajSJ1JXo-I"
-TELEGRAM_CHAT_ID = "-5159722388"
-TELEGRAM_PERSONAL_CHAT_ID = "1046589687"
+TELEGRAM_TOKEN = os.environ["TELEGRAM_TOKEN"]
+TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+TELEGRAM_PERSONAL_CHAT_ID = os.environ["TELEGRAM_PERSONAL_CHAT_ID"]
 TELEGRAM_URL = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
 
 

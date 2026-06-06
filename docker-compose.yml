@@ -3,6 +3,8 @@ services:
     build: .
     container_name: tasa_binance_monitor
     restart: unless-stopped
+    env_file:
+      - .env
     volumes:
       - ./data:/app/data
     environment:
